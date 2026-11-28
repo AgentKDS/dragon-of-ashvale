@@ -33,7 +33,8 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(PUBLIC)){ res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err){ res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, {'content-type': TYPES[path.extname(file)] || 'application/octet-stream'});
+    // no-cache: browsers check for a new version every visit, so players never get stuck on an old copy of the game
+    res.writeHead(200, {'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache'});
     res.end(data);
   });
 });
@@ -123,7 +124,7 @@ wss.on('connection', ws => {
       // from the host: you defeated a bot (bk) / your share of the Elder Wyrm's reward (br)
       if (!isHost()) return;
       const v = room.players.get(num(m.to, 0, 1e9));
-      if (v) send(v.ws, { t: m.t, m: num(m.m, 0, 100000), n: String(m.n || '').slice(0, 20), fin: m.fin ? 1 : 0 });
+      if (v) send(v.ws, { t: m.t, m: num(m.m, 0, 100000), n: String(m.n || '').slice(0, 26), fin: m.fin ? 1 : 0 });
     }
     else if (m.t === 'dead'){
       // we died: everyone hears about it, and whoever got us swallows our size
