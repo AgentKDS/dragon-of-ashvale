@@ -13,6 +13,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
@@ -20,6 +21,15 @@ const MAX_PER_ROOM = 30;          // players per room before a new room opens
 const TICK_MS = 100;              // how often everyone gets a snapshot (10 per second)
 const MAX_MSGS_PER_SEC = 60;      // flood protection per player (the host sends a little more)
 const MAX_GROWTH_PER_SEC = 400;   // a player's size can't jump faster than this (anti-cheat, loose)
+
+// ---------- owner (dev mode) ----------
+// The game's owner unlocks dev mode with a password. Their game then sends a key made from that password,
+// and the server checks it against this fingerprint (the password and the key themselves are not stored anywhere here).
+// A checked owner gets the [OWNER] mark on their name and has none of the normal size and damage limits.
+const OWNER_CHECK = '894f1f4066eeb5d6513cc860bcb5f3a3e5a301dcaf7142fc9ebed64384435cca';
+const OWNER_MARK = '♛';
+const OWNER_MAX_MASS = 1e7, OWNER_MAX_DMG = 1e9;
+const sha256 = s => crypto.createHash('sha256').update(String(s), 'utf8').digest('hex');
 
 // ---------- static files ----------
 const PUBLIC = path.join(__dirname, 'public');
@@ -68,7 +78,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 32768 });
 wss.on('connection', ws => {
   ws.alive = true; ws.on('pong', () => { ws.alive = true; });
   const room = roomFor();
-  const p = { id: nextId++, ws, room, name: 'Dragon', skin: 'ember', st: null, msgs: 0, lastMass: 5, lastMassT: Date.now() };
+  const p = { id: nextId++, ws, room, name: 'Dragon', skin: 'ember', st: null, msgs: 0, lastMass: 5, lastMassT: Date.now(), owner: false };
   room.players.set(p.id, p);
   if (!room.host) room.host = p.id;
   send(ws, { t: 'welcome', id: p.id, room: room.id, host: room.host });
@@ -80,14 +90,22 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
 
+    if (m.t === 'own'){
+      // the owner's key (an empty key turns owner mode off again)
+      p.owner = typeof m.k === 'string' && m.k.length === 64 && sha256(m.k) === OWNER_CHECK;
+      send(ws, { t: 'own', ok: p.owner ? 1 : 0 });
+      return;
+    }
     if (m.t === 's'){
       // our state: position, rotation, size, health, flags
       if (!Array.isArray(m.p) || !Array.isArray(m.r)) return;
-      p.name = cleanName(m.n); p.skin = cleanSkin(m.k);
-      let mass = num(m.m, 0, 100000, 5);
-      // a size can only grow so fast; anything faster is clamped
+      // only a checked owner carries the owner mark; anyone else typing it has it removed
+      const base = cleanName(String(m.n || '').split(OWNER_MARK).join('')).slice(0, 15);
+      p.name = (p.owner ? OWNER_MARK : '') + base; p.skin = cleanSkin(m.k);
+      let mass = num(m.m, 0, p.owner ? OWNER_MAX_MASS : 100000, 5);
+      // a size can only grow so fast; anything faster is clamped (the owner sets their size freely)
       const t = Date.now(), dt = Math.max(0.05, (t - p.lastMassT)/1000);
-      if (mass > p.lastMass + MAX_GROWTH_PER_SEC*dt + 50) mass = p.lastMass + MAX_GROWTH_PER_SEC*dt + 50;
+      if (!p.owner && mass > p.lastMass + MAX_GROWTH_PER_SEC*dt + 50) mass = p.lastMass + MAX_GROWTH_PER_SEC*dt + 50;
       p.lastMass = mass; p.lastMassT = t;
       p.st = {
         id: p.id, n: p.name, k: p.skin, a: m.a ? 1 : 0,
@@ -107,18 +125,18 @@ wss.on('connection', ws => {
       if (!Array.isArray(m.p) || !Array.isArray(m.v)) return;
       const o = isHost() ? cleanNpc(m.o) : null;     // only the host fires for bots and the Wyrm
       broadcast(room, { t: 'fire', from: p.id, o, p: m.p.slice(0,3).map(v => num(v, -1e5, 1e5)), v: m.v.slice(0,3).map(v => num(v, -400, 400)),
-        d: num(m.d, 1, 200, 8), z: num(m.z, 0.3, 4, 1), tg: num(m.tg, 0, 1e9), rm: num(m.rm, 0, 2) }, p);
+        d: num(m.d, 1, p.owner ? OWNER_MAX_DMG : 200, 8), z: num(m.z, 0.3, p.owner ? 12 : 4, 1), tg: num(m.tg, 0, 1e9), rm: num(m.rm, 0, 2) }, p);
     }
     else if (m.t === 'dmg'){
       // we hurt a bot or the Wyrm: the host applies it
       const tg = cleanNpc(m.tg); const h = room.players.get(room.host);
-      if (tg && h && !isHost()) send(h.ws, { t: 'dmg', from: p.id, tg, d: num(m.d, 0, 2000), how: String(m.how || '').slice(0, 12) });
+      if (tg && h && !isHost()) send(h.ws, { t: 'dmg', from: p.id, tg, d: num(m.d, 0, p.owner ? OWNER_MAX_DMG : 2000), how: String(m.how || '').slice(0, 12) });
     }
     else if (m.t === 'hit'){
       // a bite: pass it to the victim, who applies it (the host also bites for bots and the Wyrm)
       const v = room.players.get(num(m.to, 0, 1e9));
       const by = isHost() ? cleanNpc(m.by) : null;
-      if (v) send(v.ws, { t: 'hit', from: p.id, by, d: num(m.d, 0, 400), how: 'Bite' });
+      if (v) send(v.ws, { t: 'hit', from: p.id, by, d: num(m.d, 0, p.owner ? OWNER_MAX_DMG : 400), how: 'Bite' });
     }
     else if (m.t === 'bk' || m.t === 'br'){
       // from the host: you defeated a bot (bk) / your share of the Elder Wyrm's reward (br)
@@ -130,7 +148,7 @@ wss.on('connection', ws => {
       // we died: everyone hears about it, and whoever got us swallows our size
       const byId = num(m.by, 0, 1e9);
       const killer = room.players.has(byId) ? byId : (cleanNpc(m.by) || 0);
-      const mass = Math.min(num(m.m, 0, 100000), p.lastMass + 50);
+      const mass = Math.min(num(m.m, 0, p.owner ? OWNER_MAX_MASS : 100000), p.lastMass + 50);
       broadcast(room, { t: 'kill', victim: p.id, killer, m: mass });
       if (p.st) p.st.a = 0;
     }
