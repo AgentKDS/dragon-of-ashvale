@@ -3639,16 +3639,17 @@ function popup(text, worldPos, big){
 
 // ---------- dev mode: locked behind a password (only its SHA-256 fingerprint is stored here) ----------
 const DEV_HASH = '794d9c82473f8e2689098ca230b1aa2add20e70a18eff3f5c5e1a68fd0e04295';
-const dev = {on:false, dmg:20, custom:false, vary:25};
+// key: made from the password when you unlock; the online server checks it before lifting its size and damage limits
+const dev = {on:false, key:'', dmg:20, custom:false, vary:25};
 const DEV_DMG_MAX = 1e9, DEV_MASS_MAX = 1e7;
 try {
   const s = JSON.parse(localStorage.getItem('ashvale-dev') || '{}');
-  if (s.on === DEV_HASH) dev.on = true;
+  if (s.on === DEV_HASH && /^[0-9a-f]{64}$/.test(s.key || '')){ dev.on = true; dev.key = s.key; }
   if (+s.dmg > 0) dev.dmg = clamp(+s.dmg, 1, DEV_DMG_MAX);
   dev.custom = !!s.custom;
   if (s.vary !== undefined) dev.vary = clamp(+s.vary || 0, 0, 100);
 } catch(e){}
-function devSave(){ try { localStorage.setItem('ashvale-dev', JSON.stringify({on:dev.on ? DEV_HASH : 0, dmg:dev.dmg, custom:dev.custom, vary:dev.vary})); } catch(e){} }
+function devSave(){ try { localStorage.setItem('ashvale-dev', JSON.stringify({on:dev.on ? DEV_HASH : 0, key:dev.on ? dev.key : '', dmg:dev.dmg, custom:dev.custom, vary:dev.vary})); } catch(e){} }
 const OWNER_HTML = '<span class="ownerBadge">[OWNER]</span>';
 // the owner's name goes out to other players with this mark in front, so their games show the badge too
 const OWNER_MARK = '♛';
@@ -3664,11 +3665,15 @@ function devSetMass(m){
   devUI();
 }
 const normalDmg = () => 8 + D.mass*0.1;
+const sha256hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 async function devCheck(pw){
   if (!(window.crypto && crypto.subtle)) return false;
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('') === DEV_HASH;
+  if (await sha256hex(pw) !== DEV_HASH) return false;
+  dev.key = await sha256hex('ashvale-owner:' + pw);
+  return true;
 }
+// tell the online server we're the owner (or that we no longer are)
+function devTellServer(){ if (typeof net !== 'undefined' && net.on) netSend({t:'own', k:dev.on ? dev.key : ''}); }
 const devEl = {panel:$('devPanel'), login:$('devLogin'), pass:$('devPass'), err:$('devErr'), tools:$('devTools'),
   size:$('devSize'), sizeOut:$('devSizeOut'), dmg:$('devDmg'), dmgOut:$('devDmgOut'), custom:$('devCustom'), vary:$('devVar'), varOut:$('devVarOut'), btn:$('devBtn')};
 function devUI(){
@@ -3699,7 +3704,7 @@ devEl.login.addEventListener('submit', async e => {
   e.preventDefault();
   const ok = await devCheck(devEl.pass.value);
   devEl.pass.value = '';
-  if (ok){ dev.on = true; devSave(); devUI(); return; }
+  if (ok){ dev.on = true; devSave(); devUI(); devTellServer(); return; }
   devEl.err.textContent = window.crypto && crypto.subtle ? 'Wrong password' : "This browser can't check the password here";
   devEl.panel.classList.remove('shake'); void devEl.panel.offsetWidth; devEl.panel.classList.add('shake');
   devEl.pass.focus();
@@ -3711,7 +3716,7 @@ devEl.dmg.addEventListener('input', () => { dev.dmg = clamp(Math.pow(10, +devEl.
 devEl.custom.addEventListener('change', () => { dev.custom = devEl.custom.checked; devSave(); devUI(); });
 devEl.vary.addEventListener('input', () => { dev.vary = +devEl.vary.value; devSave(); devUI(); });
 $('devReset').addEventListener('click', () => { dev.dmg = 20; dev.custom = false; dev.vary = 25; devSave(); devUI(); });
-$('devLock').addEventListener('click', () => { dev.on = false; devSave(); devUI(); });
+$('devLock').addEventListener('click', () => { dev.on = false; dev.key = ''; devSave(); devUI(); devTellServer(); });
 devUI();
 // in dev mode, the damage each of your fireballs does floats up from whoever it hits
 function devPopup(text, worldPos, hi){
@@ -4980,7 +4985,8 @@ function netRemove(id){
   net.players.delete(id);
 }
 function netHandle(m){
-  if (m.t === 'welcome'){ net.id = m.id; setHost(m.host); return; }
+  if (m.t === 'welcome'){ net.id = m.id; setHost(m.host); if (dev.on) netSend({t:'own', k:dev.key}); return; }
+  if (m.t === 'own'){ net.owner = !!m.ok; return; }
   if (m.t === 'host'){ setHost(m.id); return; }
   if (m.t === 'world'){ if (!ownsWorld()) applyWorld(m); return; }
   if (m.t === 'dmg'){
