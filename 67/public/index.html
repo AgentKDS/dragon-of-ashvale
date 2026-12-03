@@ -263,6 +263,33 @@ img.ico{object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 @media (max-width:720px){#bossBar{top:auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));width:calc(100% - 40px)}}
 @media (max-width:520px){#map{width:110px;height:110px}#side{width:150px}#board{font-size:12px}#feed{display:none}#score{font-size:30px}#tally{min-width:110px}body.touch #bars{top:calc(150px + env(safe-area-inset-top,0px))}}
 @media (prefers-reduced-motion:reduce){.pop{animation-duration:.01s}.bar.low .fill{animation:none}}
+/* ---------- dev mode ---------- */
+.ownerBadge{display:inline-block;margin-right:5px;padding:0 5px;border-radius:3px;background:linear-gradient(180deg,#e0261e,#9a0f0c);color:#ffe9a8;font:800 10px/1.6 var(--ui);letter-spacing:.08em;vertical-align:1px;text-shadow:none;box-shadow:0 0 0 1px rgba(255,214,120,.7),0 0 8px rgba(255,60,30,.55);white-space:nowrap}
+#devPanel{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:30;width:min(280px,calc(100vw - 24px));padding:12px 14px 14px;background:rgba(20,14,10,.92);border:1.5px solid rgba(224,38,30,.7);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.5);font:600 14px var(--ui);color:var(--parch);-webkit-user-select:none;user-select:none}
+#devPanel .devHead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#devPanel .devHead b{font:400 22px var(--display);color:#ff6a4a;flex:1}
+#devPanel button{font:700 14px var(--ui);color:var(--parch);background:rgba(241,228,198,.1);border:1px solid rgba(241,228,198,.3);border-radius:6px;padding:6px 10px;cursor:pointer}
+#devPanel button:hover{background:rgba(241,228,198,.2)}
+#devPanel button:focus-visible,#devPanel input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#devClose{padding:2px 9px!important;font-size:18px!important;line-height:1}
+#devLogin{display:grid;gap:8px}
+#devPass{font:600 16px var(--ui);padding:8px 10px;border-radius:6px;border:1.5px solid rgba(241,228,198,.3);background:rgba(241,228,198,.08);color:var(--parch);-webkit-user-select:text;user-select:text}
+#devLogin button[type=submit]{background:#c4261c;border-color:#e0463a}
+#devErr{min-height:18px;font-size:13px;color:#ff7a6a}
+#devPanel.shake{animation:devShake .35s}
+@keyframes devShake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#devTools{display:grid;gap:6px}
+#devTools .row{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--parch-dim)}
+#devTools output{font:700 15px var(--ui);color:var(--gold);text-transform:none;font-variant-numeric:tabular-nums}
+#devTools input[type=range]{width:100%;accent-color:#e0463a;margin:0 0 6px}
+#devTools .chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:2px 0 4px;cursor:pointer}
+#devTools .chk input{accent-color:#e0463a;width:16px;height:16px}
+#devTools .keysHint{font-size:12px;color:var(--parch-dim);line-height:1.4;margin:2px 0 6px}
+#devTools .keysHint kbd{font:700 11px var(--ui);background:rgba(241,228,198,.12);border:1px solid rgba(241,228,198,.3);border-radius:3px;padding:0 4px}
+#devTools .btns{display:flex;gap:6px;flex-wrap:wrap}
+#devBtn[aria-pressed="true"]{border-color:#e0463a;background:rgba(224,38,30,.25)}
+.devPop{position:absolute;transform:translate(-50%,-50%);font:700 20px var(--ui);color:#ffd36b;text-shadow:0 2px 4px rgba(0,0,0,.85);white-space:nowrap;pointer-events:none;animation:rise 1s ease-out forwards}
+.devPop.hi{font-size:26px;color:#ff6a4a}
 </style>
 
 <canvas id="game" tabindex="0"></canvas>
@@ -343,6 +370,7 @@ img.ico{object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
         </div>
       </div>
       <button type="button" class="optBtn" id="langBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span id="langCycle">English</span></button>
+      <button type="button" class="optBtn" id="devBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Dev</span></button>
     </div>
     <div id="langList" role="menu" hidden></div>
   </section>
@@ -446,6 +474,25 @@ img.ico{object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
     <div class="stat" id="overScore">0</div>
     <p class="sub" id="overDetail"></p>
     <button class="go" id="againBtn" type="button" data-t="flyAgain">Fly again</button>
+  </div>
+</div>
+<div id="devPanel" role="dialog" aria-label="Dev mode" hidden>
+  <div class="devHead"><b>Dev mode</b><button type="button" id="devClose" aria-label="Close dev panel">×</button></div>
+  <form id="devLogin" autocomplete="off">
+    <input id="devPass" type="password" placeholder="Password" aria-label="Dev password" autocomplete="off" spellcheck="false">
+    <button type="submit">Unlock</button>
+    <div id="devErr" role="alert"></div>
+  </form>
+  <div id="devTools" hidden>
+    <div class="row"><span>Size (score)</span><output id="devSizeOut">10</output></div>
+    <input type="range" id="devSize" min="0" max="7" step="0.01" value="1" aria-label="Size score">
+    <div class="row"><span>Fireball damage</span><output id="devDmgOut">normal</output></div>
+    <label class="chk"><input type="checkbox" id="devCustom"> Set my own damage</label>
+    <input type="range" id="devDmg" min="0" max="9" step="0.01" value="1.3" aria-label="Fireball damage">
+    <div class="row"><span>Damage variety</span><output id="devVarOut">±25%</output></div>
+    <input type="range" id="devVar" min="0" max="100" step="1" value="25" aria-label="Damage variety">
+    <div class="keysHint"><kbd>-</kbd> <kbd>=</kbd> halve / double size · <kbd>[</kbd> <kbd>]</kbd> ÷3 / ×3 damage · <kbd>`</kbd> show / hide this panel</div>
+    <div class="btns"><button type="button" id="devReset">Reset</button><button type="button" id="devLock">Turn off dev mode</button></div>
   </div>
 </div>
 
@@ -2857,6 +2904,7 @@ function hurt(v, amt, attacker, how){
   if (!v.alive) return;
   // you hit someone: their name and health bar show over them
   if (attacker === D && !v.isPlayer) hpShow = v;
+  if (dev.on && attacker === D && how === 'Scorched') devPopup(`−${Math.round(amt)}`, v.pos, amt >= 100);
   // the Elder Wyrm hits everyone by a share of their health, so it's just as dangerous to a hatchling as to a giant:
   // a fireball takes about 11%, a bite about 25%
   // (another player's game does this itself when the hit reaches them, so it isn't scaled twice)
@@ -2978,6 +3026,14 @@ function shootFire(owner, target){
   if (f.dungeon) target = null;
   f.owner = owner; f.target = target || null; f.pos.copy(owner.mouth);
   f.dmg = owner.isBoss ? 25 : 8 + owner.mass*0.1; f.size = owner.isBoss ? 3 : 0.5 + owner.scale*0.5;
+  // dev mode: your fireballs do the damage you set, each one rolling a little higher or lower (bigger hits look bigger)
+  if (owner.isPlayer && dev.on){
+    const base = f.dmg;
+    let dmg = dev.custom ? dev.dmg : base;
+    if (dev.vary > 0) dmg *= 1 + (Math.random()*2 - 1)*dev.vary/100;
+    f.dmg = Math.max(0.5, dmg);
+    f.size *= clamp(1 + Math.log10(f.dmg/base)*0.45, 0.55, 2.6);
+  }
   if (owner.pw.power > now){ f.dmg *= 2; f.size *= 1.6; }
   f.m.material = owner.isPlayer ? fireMineM : fireEnemyM;
   f.m.children[0].material = owner.isPlayer ? haloMineM : haloEnemyM;
@@ -3475,6 +3531,14 @@ addEventListener('keydown', e => {
     if (state === 'play') quitToMenu();
     else startGame();
   }
+  // dev mode: ` opens the panel (it asks for the password first); - and = shrink and grow, [ and ] change fireball damage
+  if (e.code === 'Backquote' && !e.repeat) devOpen();
+  if (dev.on && state === 'play'){
+    const sz = e.code === 'Minus' || e.code === 'NumpadSubtract' ? 1/1.25 : e.code === 'Equal' || e.code === 'NumpadAdd' ? 1.25 : 0;
+    if (sz) devSetMass(D.mass*(sz > 1 ? 2 : 0.5));
+    const dm = e.code === 'BracketLeft' ? 1/3 : e.code === 'BracketRight' ? 3 : 0;
+    if (dm){ const cur = dev.custom ? dev.dmg : normalDmg(); dev.custom = true; dev.dmg = clamp(cur*dm, 1, DEV_DMG_MAX); devSave(); devUI(); }
+  }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseFire = false; });
@@ -3507,7 +3571,7 @@ if (isTouch) document.body.classList.add('touch');
 }
 
 function startGame(){
-  const nm = $('nameIn').value.trim().slice(0, 16);
+  const nm = $('nameIn').value.replace(/[♛]/g, '').replace(/\[owner\]/gi, '').trim().slice(0, 15);
   D.name = nm || 'You';
   try { localStorage.setItem('ashvale-name', nm); } catch(e){}
   initAudio(); if (actx && actx.state === 'suspended') actx.resume();
@@ -3516,6 +3580,8 @@ function startGame(){
   $('menu').hidden = true; $('over').hidden = true; $('hud').hidden = false;
   $('touch').hidden = !isTouch;
   canvas.focus();
+  // dev mode: the dev box comes with you into the game
+  if (dev.on){ devEl.panel.hidden = false; devEl.err.textContent = ''; devUI(); }
 }
 $('startBtn').addEventListener('click', startGame);
 $('againBtn').addEventListener('click', startGame);
@@ -3569,6 +3635,95 @@ function popup(text, worldPos, big){
   el.style.top = ((-v.y*0.5+0.5)*innerHeight - 30) + 'px';
   popLayer.appendChild(el);
   setTimeout(() => el.remove(), 1150);
+}
+
+// ---------- dev mode: locked behind a password (only its SHA-256 fingerprint is stored here) ----------
+const DEV_HASH = '794d9c82473f8e2689098ca230b1aa2add20e70a18eff3f5c5e1a68fd0e04295';
+const dev = {on:false, dmg:20, custom:false, vary:25};
+const DEV_DMG_MAX = 1e9, DEV_MASS_MAX = 1e7;
+try {
+  const s = JSON.parse(localStorage.getItem('ashvale-dev') || '{}');
+  if (s.on === DEV_HASH) dev.on = true;
+  if (+s.dmg > 0) dev.dmg = clamp(+s.dmg, 1, DEV_DMG_MAX);
+  dev.custom = !!s.custom;
+  if (s.vary !== undefined) dev.vary = clamp(+s.vary || 0, 0, 100);
+} catch(e){}
+function devSave(){ try { localStorage.setItem('ashvale-dev', JSON.stringify({on:dev.on ? DEV_HASH : 0, dmg:dev.dmg, custom:dev.custom, vary:dev.vary})); } catch(e){} }
+const OWNER_HTML = '<span class="ownerBadge">[OWNER]</span>';
+// the owner's name goes out to other players with this mark in front, so their games show the badge too
+const OWNER_MARK = '♛';
+const splitOwner = n => { n = String(n || ''); return n[0] === OWNER_MARK ? {owner:true, name:n.slice(1)} : {owner:false, name:n}; };
+const hasBadge = e => e.isPlayer ? dev.on : !!e.isOwner;
+// owners can grow past the normal size limit, so a huge score looks huge
+const ownerScale = m => clamp(0.45 + Math.sqrt(m)*0.08, 0.5, 14);
+const scaleOf = e => hasBadge(e) ? ownerScale(e.mass) : scaleFor(e.mass);
+const playerScale = () => dev.on ? ownerScale(D.mass) : scaleFor(D.mass);
+// dev size control: sets your score (the counter in the top-left) directly, with full health to match
+function devSetMass(m){
+  D.mass = clamp(Math.round(m), 1, DEV_MASS_MAX); D.hp = maxHpFor(D.mass);
+  devUI();
+}
+const normalDmg = () => 8 + D.mass*0.1;
+async function devCheck(pw){
+  if (!(window.crypto && crypto.subtle)) return false;
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('') === DEV_HASH;
+}
+const devEl = {panel:$('devPanel'), login:$('devLogin'), pass:$('devPass'), err:$('devErr'), tools:$('devTools'),
+  size:$('devSize'), sizeOut:$('devSizeOut'), dmg:$('devDmg'), dmgOut:$('devDmgOut'), custom:$('devCustom'), vary:$('devVar'), varOut:$('devVarOut'), btn:$('devBtn')};
+function devUI(){
+  devEl.login.hidden = dev.on; devEl.tools.hidden = !dev.on;
+  devEl.btn.setAttribute('aria-pressed', String(dev.on));
+  if (document.activeElement !== devEl.size) devEl.size.value = Math.log10(Math.max(1, D.mass));
+  devEl.sizeOut.textContent = Math.floor(D.mass).toLocaleString();
+  devEl.custom.checked = dev.custom; devEl.dmg.disabled = !dev.custom; devEl.dmg.value = Math.log10(dev.dmg);
+  devEl.dmgOut.textContent = dev.custom ? Math.round(dev.dmg).toLocaleString() : `normal (${Math.round(normalDmg())})`;
+  devEl.vary.value = dev.vary; devEl.varOut.textContent = '±' + Math.round(dev.vary) + '%';
+}
+function devOpen(show){
+  const open = show === undefined ? devEl.panel.hidden : show;
+  devEl.panel.hidden = !open;
+  if (open){
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch(e){}
+    mouseFire = false;
+    devUI(); devEl.err.textContent = '';
+    if (!dev.on) setTimeout(() => devEl.pass.focus(), 0);
+  } else if (state === 'play') canvas.focus();
+}
+// typing in the panel must not steer the dragon, mute the sound or start the game
+['keydown','keyup','keypress'].forEach(type => devEl.panel.addEventListener(type, e => {
+  if (type === 'keydown' && e.key === 'Escape') devOpen(false);
+  if (e.target.tagName === 'INPUT') e.stopPropagation();
+}));
+devEl.login.addEventListener('submit', async e => {
+  e.preventDefault();
+  const ok = await devCheck(devEl.pass.value);
+  devEl.pass.value = '';
+  if (ok){ dev.on = true; devSave(); devUI(); return; }
+  devEl.err.textContent = window.crypto && crypto.subtle ? 'Wrong password' : "This browser can't check the password here";
+  devEl.panel.classList.remove('shake'); void devEl.panel.offsetWidth; devEl.panel.classList.add('shake');
+  devEl.pass.focus();
+});
+$('devClose').addEventListener('click', () => devOpen(false));
+devEl.btn.addEventListener('click', () => devOpen());
+devEl.size.addEventListener('input', () => devSetMass(Math.pow(10, +devEl.size.value)));
+devEl.dmg.addEventListener('input', () => { dev.dmg = clamp(Math.pow(10, +devEl.dmg.value), 1, DEV_DMG_MAX); devSave(); devUI(); });
+devEl.custom.addEventListener('change', () => { dev.custom = devEl.custom.checked; devSave(); devUI(); });
+devEl.vary.addEventListener('input', () => { dev.vary = +devEl.vary.value; devSave(); devUI(); });
+$('devReset').addEventListener('click', () => { dev.dmg = 20; dev.custom = false; dev.vary = 25; devSave(); devUI(); });
+$('devLock').addEventListener('click', () => { dev.on = false; devSave(); devUI(); });
+devUI();
+// in dev mode, the damage each of your fireballs does floats up from whoever it hits
+function devPopup(text, worldPos, hi){
+  const v = worldPos.clone().project(camera);
+  if (v.z > 1) return;
+  const el = document.createElement('div');
+  el.className = 'devPop' + (hi ? ' hi' : '');
+  el.textContent = text;
+  el.style.left = ((v.x*0.5+0.5)*innerWidth) + 'px';
+  el.style.top = ((-v.y*0.5+0.5)*innerHeight - 30) + 'px';
+  popLayer.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
 }
 
 // ---------- collision ----------
@@ -4170,7 +4325,7 @@ function updateWalking(dt){
   const ahead = walkFloor(D.pos.x + fwd.x*4, D.pos.z + fwd.z*4);
   D.pitch += (clamp(Math.atan2(ahead - gy, 4), -0.4, 0.4) - D.pitch)*Math.min(1, dt*6);
   D.roll *= 1 - Math.min(1, dt*6);
-  D.scale += (scaleFor(D.mass) - D.scale)*Math.min(1, dt*2);
+  D.scale += (playerScale() - D.scale)*Math.min(1, dt*2);
   D.peak = Math.max(D.peak || 0, D.mass);
   const moving = Math.abs(D.speed) > 0.5, airborne = D.air > 0.3, running = run && moving && !airborne && !swimming;
   if (swimming && !airborne){
@@ -4358,11 +4513,12 @@ function updateCrown(){
   if (top) crown.g.rotation.y = Math.sin(now*0.8)*0.08;
 }
 function updateBoard(){
+  if (dev.on && !devEl.panel.hidden && document.activeElement !== devEl.size) devUI();
   const list = dragons.filter(d => d.alive && !d.isBoss).sort((a,b) => b.mass - a.mass);
   rankNow = list.indexOf(D) + 1 || list.length + 1;
   if (state === 'play' && D.alive) bestRank = Math.min(bestRank, rankNow);
-  const rows = list.slice(0, 8).map((d,i) => `<li class="${d.isPlayer ? 'me' : ''}${i === 0 ? ' first' : ''}"><span class="n">${i+1}</span><i style="background:${hexOf(d.pal.scale)}"></i><span class="nm">${i === 0 ? CROWN_SVG : ''}${escHtml(d.name)}</span><span class="m">${Math.floor(d.mass)}</span></li>`);
-  if (D.alive && rankNow > 8) rows.push(`<li class="me"><span class="n">${rankNow}</span><i style="background:${hexOf(D.pal.scale)}"></i><span class="nm">${escHtml(D.name)}</span><span class="m">${Math.floor(D.mass)}</span></li>`);
+  const rows = list.slice(0, 8).map((d,i) => `<li class="${d.isPlayer ? 'me' : ''}${i === 0 ? ' first' : ''}"><span class="n">${i+1}</span><i style="background:${hexOf(d.pal.scale)}"></i><span class="nm">${i === 0 ? CROWN_SVG : ''}${hasBadge(d) ? OWNER_HTML : ''}${escHtml(d.name)}</span><span class="m">${Math.floor(d.mass)}</span></li>`);
+  if (D.alive && rankNow > 8) rows.push(`<li class="me"><span class="n">${rankNow}</span><i style="background:${hexOf(D.pal.scale)}"></i><span class="nm">${dev.on ? OWNER_HTML : ''}${escHtml(D.name)}</span><span class="m">${Math.floor(D.mass)}</span></li>`);
   el.board.innerHTML = rows.join('');
 }
 
@@ -4378,7 +4534,9 @@ function updateTags(){
       if (state !== 'play' || !e.alive){ t.hidden = true; return; }
       tagV.copy(e.pos); tagV.y += 4.5*e.scale + 1.5; tagV.project(camera);
       if (tagV.z > 1){ t.hidden = true; return; }
-      t.hidden = false; t.textContent = e.name; t.className = 'tag me' + (e === crown.owner ? ' crowned' : '');
+      t.hidden = false; t.className = 'tag me' + (e === crown.owner ? ' crowned' : '');
+      const html = (dev.on ? OWNER_HTML : '') + escHtml(e.name);
+      if (t.dataset.h !== html){ t.innerHTML = html; t.dataset.h = html; }
       t.style.left = ((tagV.x*0.5+0.5)*innerWidth) + 'px';
       t.style.top = ((-tagV.y*0.5+0.5)*innerHeight) + 'px';
       return;
@@ -4387,7 +4545,8 @@ function updateTags(){
     tagV.copy(e.pos); tagV.y += 6*e.scale; tagV.project(camera);
     if (tagV.z > 1 || Math.abs(tagV.x) > 1.1 || Math.abs(tagV.y) > 1.1){ t.hidden = true; return; }
     t.hidden = false;
-    t.textContent = e.name;
+    const html = (e.isOwner ? OWNER_HTML : '') + escHtml(e.name);
+    if (t.dataset.h !== html){ t.innerHTML = html; t.dataset.h = html; }
     t.className = 'tag ' + (e.mass > D.mass ? 'big' : 'small') + (e === crown.owner ? ' crowned' : '');
     t.style.left = ((tagV.x*0.5+0.5)*innerWidth) + 'px';
     t.style.top = ((-tagV.y*0.5+0.5)*innerHeight) + 'px';
@@ -4478,7 +4637,7 @@ function updatePlayer(dt){
   DR.legs.forEach(l => { l.rotation.x = 0; l.position.y = l.userData.y; });
   const yawRate = (D.yaw - yaw0)/Math.max(dt,1e-4);
   D.roll += (clamp(-yawRate*0.42, -1.0, 1.0) - D.roll)*Math.min(1, dt*4);
-  D.scale += (scaleFor(D.mass) - D.scale)*Math.min(1, dt*2);
+  D.scale += ((state === 'play' ? playerScale() : scaleFor(D.mass)) - D.scale)*Math.min(1, dt*2);
   D.peak = Math.max(D.peak || 0, D.mass);
   dragon.position.copy(D.pos);
   dragon.rotation.set(-D.pitch, D.yaw, D.roll, 'YXZ');
@@ -4827,7 +4986,7 @@ function netHandle(m){
   if (m.t === 'dmg'){
     // another player hurt one of our bots or the Wyrm (we are the host)
     const v = npcByKey(m.tg), a = net.players.get(m.from);
-    if (v && ownsWorld()){ net.applying = true; hurt(v, clamp(+m.d || 0, 0, 2000), a || null, m.how || 'Scorched'); net.applying = false; }
+    if (v && ownsWorld()){ net.applying = true; hurt(v, clamp(+m.d || 0, 0, a && a.isOwner ? DEV_DMG_MAX : 2000), a || null, m.how || 'Scorched'); net.applying = false; }
     return;
   }
   if (m.t === 'bk'){
@@ -4853,9 +5012,11 @@ function netHandle(m){
     for (const p of m.ps){
       if (p.id === net.id) continue;
       seen.add(p.id);
-      let e = net.players.get(p.id) || netEntity(p.id, p.n, p.k);
-      if (p.n && p.n !== e.name) e.name = p.n;
-      if (p.k && p.k !== e.skin){ netRemove(p.id); e = netEntity(p.id, p.n, p.k); }
+      const who = splitOwner(p.n);
+      let e = net.players.get(p.id) || netEntity(p.id, who.name, p.k);
+      if (p.k && p.k !== e.skin){ netRemove(p.id); e = netEntity(p.id, who.name, p.k); }
+      if (who.name && who.name !== e.name) e.name = who.name;
+      e.isOwner = who.owner;
       if (!p.a){ if (e.alive){ e.alive = false; e.R.group.visible = false; } continue; }
       const t = performance.now()/1000;
       if (e.seen && e.alive){ const gap = Math.max(0.05, t - e.netT); e.netVel.set((p.p[0]-e.netPos.x)/gap, (p.p[1]-e.netPos.y)/gap, (p.p[2]-e.netPos.z)/gap); }
@@ -4865,7 +5026,7 @@ function netHandle(m){
       e.mass = p.m; e.hp = p.h; e.boosting = !!p.b; e.walking = !!p.w; e.speed = p.s || 0;
       e.swimming = !!p.sw; e.sitB = +p.sit || 0; e.air = +p.air || 0;
       e.inDungeon = p.rm === 1; e.inHall = p.rm === 2;
-      if (!e.alive){ e.alive = true; e.R.group.visible = true; e.scale = scaleFor(e.mass); e.yaw = e.netYaw; e.pitch = e.netPitch; }
+      if (!e.alive){ e.alive = true; e.R.group.visible = true; e.scale = scaleOf(e); e.yaw = e.netYaw; e.pitch = e.netPitch; }
       e.seen = true;
     }
     for (const id of [...net.players.keys()]) if (!seen.has(id)) netRemove(id);
@@ -4877,14 +5038,14 @@ function netHandle(m){
     f.owner = e; f.room = m.rm === 1 ? 'dun' : m.rm === 2 ? 'hall' : null; f.dungeon = !!f.room;
     f.target = m.tg === net.id ? D : (net.players.get(m.tg) || null);
     f.pos.fromArray(m.p); f.vel.fromArray(m.v);
-    f.dmg = clamp(+m.d || 8, 1, 200); f.size = clamp(+m.z || 1, 0.3, 4); f.life = 2.2; f.home = 6;
+    f.dmg = clamp(+m.d || 8, 1, e.isOwner ? DEV_DMG_MAX : 200); f.size = clamp(+m.z || 1, 0.3, e.isOwner ? 12 : 4); f.life = 2.2; f.home = 6;
     f.m.material = fireEnemyM; f.m.children[0].material = haloEnemyM; f.m.visible = true;
     return;
   }
   if (m.t === 'hit'){
     // another player (or a shared bot, or the Elder Wyrm) bit us
     const e = m.by ? npcByKey(m.by) : net.players.get(m.from);
-    if (e && D.alive && state === 'play') hurt(D, clamp(+m.d || 0, 0, 400), e, m.how === 'Bite' ? 'Bite' : 'Scorched');
+    if (e && D.alive && state === 'play') hurt(D, clamp(+m.d || 0, 0, e.isOwner ? DEV_DMG_MAX : 400), e, m.how === 'Bite' ? 'Bite' : 'Scorched');
     return;
   }
   if (m.t === 'kill'){
@@ -4914,7 +5075,7 @@ function netTick(rdt){
   if (net.sendT > 0) return;
   net.sendT = 0.1;
   const a = state === 'play' && D.alive;
-  netSend({t:'s', a:a ? 1 : 0, n:D.name, k:skinId,
+  netSend({t:'s', a:a ? 1 : 0, n:(dev.on ? OWNER_MARK : '') + D.name, k:skinId,
     // facing is wrapped to -π..π: it keeps growing as you turn, and the server only accepts -10..10
     p:[+D.pos.x.toFixed(2), +D.pos.y.toFixed(2), +D.pos.z.toFixed(2)], r:[+Math.atan2(Math.sin(D.yaw), Math.cos(D.yaw)).toFixed(3), +D.pitch.toFixed(3), +D.roll.toFixed(3)],
     m:+D.mass.toFixed(1), h:Math.round(D.hp), b:D.boosting ? 1 : 0, w:D.walking ? 1 : 0, s:Math.round(D.speed),
@@ -5054,7 +5215,7 @@ function updateRemotes(dt){
     e.pos.lerp(tv, 1 - Math.exp(-dt*12));
     const ang = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a))*Math.min(1, dt*12);
     e.yaw = ang(e.yaw, e.netYaw); e.pitch = ang(e.pitch, e.netPitch); e.roll = ang(e.roll, e.netRoll);
-    e.scale += (scaleFor(e.mass) - e.scale)*Math.min(1, dt*2);
+    e.scale += (scaleOf(e) - e.scale)*Math.min(1, dt*2);
     e.fwd.set(Math.sin(e.yaw)*Math.cos(e.pitch), Math.sin(e.pitch), Math.cos(e.yaw)*Math.cos(e.pitch));
     const g = e.R.group;
     g.position.copy(e.pos); g.rotation.set(-e.pitch, e.yaw, e.roll, 'YXZ'); g.scale.setScalar(e.scale);
