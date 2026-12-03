@@ -486,12 +486,14 @@ img.ico{object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
   <div id="devTools" hidden>
     <div class="row"><span>Size (score)</span><output id="devSizeOut">10</output></div>
     <input type="range" id="devSize" min="0" max="7" step="0.01" value="1" aria-label="Size score">
+    <div class="row"><span>Flying speed</span><output id="devSpeedOut">1.0×</output></div>
+    <input type="range" id="devSpeed" min="-2" max="4.33" step="0.01" value="0" aria-label="Flying speed">
     <div class="row"><span>Fireball damage</span><output id="devDmgOut">normal</output></div>
     <label class="chk"><input type="checkbox" id="devCustom"> Set my own damage</label>
     <input type="range" id="devDmg" min="0" max="9" step="0.01" value="1.3" aria-label="Fireball damage">
     <div class="row"><span>Damage variety</span><output id="devVarOut">±25%</output></div>
     <input type="range" id="devVar" min="0" max="100" step="1" value="25" aria-label="Damage variety">
-    <div class="keysHint"><kbd>-</kbd> <kbd>=</kbd> halve / double size · <kbd>[</kbd> <kbd>]</kbd> ÷3 / ×3 damage · <kbd>`</kbd> show / hide this panel</div>
+    <div class="keysHint"><kbd>-</kbd> <kbd>=</kbd> halve / double size · <kbd>,</kbd> <kbd>.</kbd> slower / faster · <kbd>[</kbd> <kbd>]</kbd> ÷3 / ×3 damage · <kbd>`</kbd> show / hide this panel</div>
     <div class="btns"><button type="button" id="devReset">Reset</button><button type="button" id="devLock">Turn off dev mode</button></div>
   </div>
 </div>
@@ -3536,6 +3538,8 @@ addEventListener('keydown', e => {
   if (dev.on && state === 'play'){
     const sz = e.code === 'Minus' || e.code === 'NumpadSubtract' ? 1/1.25 : e.code === 'Equal' || e.code === 'NumpadAdd' ? 1.25 : 0;
     if (sz) devSetMass(D.mass*(sz > 1 ? 2 : 0.5));
+    const sp = e.code === 'Comma' ? 1/1.5 : e.code === 'Period' ? 1.5 : 0;
+    if (sp){ dev.speed = clamp(dev.speed*sp, DEV_SPEED_MIN, DEV_SPEED_MAX); devSave(); devUI(); }
     const dm = e.code === 'BracketLeft' ? 1/3 : e.code === 'BracketRight' ? 3 : 0;
     if (dm){ const cur = dev.custom ? dev.dmg : normalDmg(); dev.custom = true; dev.dmg = clamp(cur*dm, 1, DEV_DMG_MAX); devSave(); devUI(); }
   }
@@ -3640,16 +3644,19 @@ function popup(text, worldPos, big){
 // ---------- dev mode: locked behind a password (only its SHA-256 fingerprint is stored here) ----------
 const DEV_HASH = '794d9c82473f8e2689098ca230b1aa2add20e70a18eff3f5c5e1a68fd0e04295';
 // key: made from the password when you unlock; the online server checks it before lifting its size and damage limits
-const dev = {on:false, key:'', dmg:20, custom:false, vary:25};
-const DEV_DMG_MAX = 1e9, DEV_MASS_MAX = 1e7;
+const dev = {on:false, key:'', dmg:20, custom:false, vary:25, speed:1};
+const DEV_DMG_MAX = 1e9, DEV_MASS_MAX = 1e7, DEV_SPEED_MIN = 0.25, DEV_SPEED_MAX = 20;
 try {
   const s = JSON.parse(localStorage.getItem('ashvale-dev') || '{}');
   if (s.on === DEV_HASH && /^[0-9a-f]{64}$/.test(s.key || '')){ dev.on = true; dev.key = s.key; }
   if (+s.dmg > 0) dev.dmg = clamp(+s.dmg, 1, DEV_DMG_MAX);
   dev.custom = !!s.custom;
+  if (+s.speed > 0) dev.speed = clamp(+s.speed, DEV_SPEED_MIN, DEV_SPEED_MAX);
   if (s.vary !== undefined) dev.vary = clamp(+s.vary || 0, 0, 100);
 } catch(e){}
-function devSave(){ try { localStorage.setItem('ashvale-dev', JSON.stringify({on:dev.on ? DEV_HASH : 0, key:dev.on ? dev.key : '', dmg:dev.dmg, custom:dev.custom, vary:dev.vary})); } catch(e){} }
+function devSave(){ try { localStorage.setItem('ashvale-dev', JSON.stringify({on:dev.on ? DEV_HASH : 0, key:dev.on ? dev.key : '', dmg:dev.dmg, custom:dev.custom, vary:dev.vary, speed:dev.speed})); } catch(e){} }
+// your flying speed: normal, times the dev speed control (only while dev mode is on)
+const flySpeedMul = () => dev.on ? dev.speed : 1;
 const OWNER_HTML = '<span class="ownerBadge">[OWNER]</span>';
 // the owner's name goes out to other players with this mark in front, so their games show the badge too
 const OWNER_MARK = '♛';
@@ -3675,12 +3682,13 @@ async function devCheck(pw){
 // tell the online server we're the owner (or that we no longer are)
 function devTellServer(){ if (typeof net !== 'undefined' && net.on) netSend({t:'own', k:dev.on ? dev.key : ''}); }
 const devEl = {panel:$('devPanel'), login:$('devLogin'), pass:$('devPass'), err:$('devErr'), tools:$('devTools'),
-  size:$('devSize'), sizeOut:$('devSizeOut'), dmg:$('devDmg'), dmgOut:$('devDmgOut'), custom:$('devCustom'), vary:$('devVar'), varOut:$('devVarOut'), btn:$('devBtn')};
+  size:$('devSize'), sizeOut:$('devSizeOut'), dmg:$('devDmg'), dmgOut:$('devDmgOut'), custom:$('devCustom'), vary:$('devVar'), varOut:$('devVarOut'), btn:$('devBtn'), speed:$('devSpeed'), speedOut:$('devSpeedOut')};
 function devUI(){
   devEl.login.hidden = dev.on; devEl.tools.hidden = !dev.on;
   devEl.btn.setAttribute('aria-pressed', String(dev.on));
   if (document.activeElement !== devEl.size) devEl.size.value = Math.log10(Math.max(1, D.mass));
   devEl.sizeOut.textContent = Math.floor(D.mass).toLocaleString();
+  devEl.speed.value = Math.log2(dev.speed); devEl.speedOut.textContent = (dev.speed < 10 ? dev.speed.toFixed(1) : Math.round(dev.speed)) + '×';
   devEl.custom.checked = dev.custom; devEl.dmg.disabled = !dev.custom; devEl.dmg.value = Math.log10(dev.dmg);
   devEl.dmgOut.textContent = dev.custom ? Math.round(dev.dmg).toLocaleString() : `normal (${Math.round(normalDmg())})`;
   devEl.vary.value = dev.vary; devEl.varOut.textContent = '±' + Math.round(dev.vary) + '%';
@@ -3713,9 +3721,10 @@ $('devClose').addEventListener('click', () => devOpen(false));
 devEl.btn.addEventListener('click', () => devOpen());
 devEl.size.addEventListener('input', () => devSetMass(Math.pow(10, +devEl.size.value)));
 devEl.dmg.addEventListener('input', () => { dev.dmg = clamp(Math.pow(10, +devEl.dmg.value), 1, DEV_DMG_MAX); devSave(); devUI(); });
+devEl.speed.addEventListener('input', () => { dev.speed = clamp(Math.pow(2, +devEl.speed.value), DEV_SPEED_MIN, DEV_SPEED_MAX); devSave(); devUI(); });
 devEl.custom.addEventListener('change', () => { dev.custom = devEl.custom.checked; devSave(); devUI(); });
 devEl.vary.addEventListener('input', () => { dev.vary = +devEl.vary.value; devSave(); devUI(); });
-$('devReset').addEventListener('click', () => { dev.dmg = 20; dev.custom = false; dev.vary = 25; devSave(); devUI(); });
+$('devReset').addEventListener('click', () => { dev.dmg = 20; dev.custom = false; dev.vary = 25; dev.speed = 1; devSave(); devUI(); });
 $('devLock').addEventListener('click', () => { dev.on = false; dev.key = ''; devSave(); devUI(); devTellServer(); });
 devUI();
 // in dev mode, the damage each of your fireballs does floats up from whoever it hits
@@ -4623,7 +4632,7 @@ function updatePlayer(dt){
   if (D.pos.y > 380 && D.pitch > 0) D.pitch *= 1 - 3*dt;
 
   const brake = state === 'play' && !boost && (keys.KeyC || touch.brake);
-  const target = (boost ? 96 : brake ? 16 : 48) - Math.sin(D.pitch)*(brake ? 12 : 30);
+  const target = ((boost ? 96 : brake ? 16 : 48) - Math.sin(D.pitch)*(brake ? 12 : 30))*(state === 'play' ? flySpeedMul() : 1);
   D.speed += (target - D.speed)*Math.min(1, dt*(boost ? 2.2 : brake ? 2 : 1.2));
   flapCool -= dt;
   if (flap && flapCool <= 0){ D.vy += 20; flapCool = 0.4; D.burst = 1; sfxFlap(); }
@@ -5244,7 +5253,7 @@ function updateCamera(dt){
   const inKeep = D.walking && inKeepRoom(D.pos), indoor = D.inDungeon || inKeep;
   const inYard = !indoor && D.walking && CASTLE_YARD && Math.abs(D.pos.x - CASTLE_YARD.x) < 76 && Math.abs(D.pos.z - CASTLE_YARD.z) < 84;
   yardCam += ((inYard ? 1 : 0) - yardCam)*Math.min(1, dt*2.5);
-  let dist = D.walking ? 20*D.scale + 12 : 26*D.scale + Math.max(0, D.speed-48)*0.09;
+  let dist = D.walking ? 20*D.scale + 12 : 26*D.scale + Math.min(40, Math.max(0, D.speed-48)*0.09);
   let lift = D.walking ? 12*D.scale + 14 : 8.5*D.scale;
   dist += (14*D.scale + 10 - dist)*yardCam;
   lift += (42 + 6*D.scale - lift)*yardCam;
@@ -5272,7 +5281,7 @@ function updateCamera(dt){
   if (shake > 0){ camera.position.x += (Math.random()-0.5)*shake*2; camera.position.y += (Math.random()-0.5)*shake*2; }
   look.copy(D.pos).addScaledVector(fwd, 10*D.scale).y += 2*D.scale;
   camera.lookAt(look);
-  const fov = 62 + Math.max(0, D.speed-48)*0.28;
+  const fov = Math.min(100, 62 + Math.max(0, D.speed-48)*0.28);
   if (Math.abs(camera.fov - fov) > 0.05){ camera.fov += (fov - camera.fov)*Math.min(1,dt*3); camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position); skyU.time.value = now;
   sun.position.copy(camera.position).addScaledVector(SUN_DIR, 1800);
