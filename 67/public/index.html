@@ -290,12 +290,41 @@ img.ico{object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 #devBtn[aria-pressed="true"]{border-color:#e0463a;background:rgba(224,38,30,.25)}
 .devPop{position:absolute;transform:translate(-50%,-50%);font:700 20px var(--ui);color:#ffd36b;text-shadow:0 2px 4px rgba(0,0,0,.85);white-space:nowrap;pointer-events:none;animation:rise 1s ease-out forwards}
 .devPop.hi{font-size:26px;color:#ff6a4a}
+/* ---------- rotate-your-phone prompt: touch screens held upright get a full-screen nudge to turn sideways ---------- */
+#rotate{position:fixed;inset:0;z-index:100;display:none;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,#2b1d15,#0d0906);color:var(--parch);padding:24px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px));touch-action:none}
+#rotate .rotBox{display:grid;justify-items:center;gap:14px;max-width:340px}
+#rotate svg{width:112px;height:112px;overflow:visible}
+#rotate .rotPhone{transform-origin:50% 50%;animation:rotTurn 2.6s ease-in-out infinite}
+@keyframes rotTurn{0%,18%{transform:rotate(0)}52%,82%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+#rotate h2{font:400 clamp(32px,9vw,44px)/1 var(--display);margin:0;color:var(--parch);text-wrap:balance}
+#rotate h2 span{color:var(--ember)}
+#rotate p{margin:0;font-size:17px;line-height:1.4;color:var(--parch-dim)}
+#rotate button{font:600 15px var(--ui);color:var(--parch-dim);background:none;border:1px solid rgba(241,228,198,.28);border-radius:999px;padding:8px 18px;min-height:40px;margin-top:10px;cursor:pointer}
+#rotate button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (orientation:portrait) and (max-width:900px){ body.touch:not(.rotateOff) #rotate{display:grid} }
+@media (prefers-reduced-motion:reduce){#rotate .rotPhone{animation:none;transform:rotate(-90deg)}}
 </style>
 
 <canvas id="game" tabindex="0"></canvas>
 <div id="vignette"></div>
 <div id="fade"></div>
 <div id="hurt"></div>
+<div id="rotate" role="alertdialog" aria-labelledby="rotTitle" aria-describedby="rotText">
+  <div class="rotBox">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <g class="rotPhone">
+        <rect x="38" y="14" width="44" height="92" rx="9" fill="#1c1511" stroke="#f0b94a" stroke-width="4"/>
+        <rect x="45" y="26" width="30" height="62" rx="3" fill="#e5582c" opacity=".85"/>
+        <circle cx="60" cy="97" r="3" fill="#f0b94a"/>
+      </g>
+      <path d="M96 22a46 46 0 0 1 14 30" fill="none" stroke="#f1e4c6" stroke-width="4" stroke-linecap="round"/>
+      <path d="M112 42l-2 12-11-5" fill="none" stroke="#f1e4c6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h2 id="rotTitle">Turn your <span>screen</span></h2>
+    <p id="rotText">Dragon of Ashvale plays best sideways. Rotate your phone to landscape to take flight.</p>
+    <button type="button" id="rotSkip">Play anyway</button>
+  </div>
+</div>
 <div id="hud" hidden>
   <div id="tally" class="panel">
     <div class="lbl" data-t="size">Size</div>
@@ -3555,6 +3584,11 @@ document.addEventListener('mousemove', e => { if (locked){ mouseDX += e.movement
 
 const isTouch = ('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer:coarse)').matches);
 if (isTouch) document.body.classList.add('touch');
+{
+  // "Play anyway" hides the rotate prompt until the page reloads; turning the phone sideways clears it on its own
+  const rs = $('rotSkip');
+  if (rs) rs.addEventListener('click', () => document.body.classList.add('rotateOff'));
+}
 {
   const joy = $('joy'), base = $('joyBase'), knob = $('joyKnob');
   let pid = null, cx = 0, cy = 0;
